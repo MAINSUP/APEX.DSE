@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX Marine – AI Diesel Engine Fault Diagnostics | Cylinder Leakage &amp; Injector Wear</title>
+<meta name="description" content="APEX Marine reads a single indicator diagram — CSV, spreadsheet, or photograph — and diagnoses cylinder gas leakage and injector wear with a dual-mode CNN-LSTM and SVM engine. Works offline, syncs to shore.">
+<link rel="icon" href="https://apex.dse.codes/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0A1420;
+    --navy-2:#0D1B2A;
+    --panel:#112233;
+    --line:rgba(139,172,196,0.14);
+    --line-strong:rgba(139,172,196,0.26);
+    --ink:#E8EDF2;
+    --ink-dim:#8BACC4;
+    --ink-faint:rgba(232,237,242,0.42);
+    --cyan:#00B4D8;
+    --cyan-deep:#0077B6;
+    --amber:#FFB703;
+    --green:#00C897;
+    --red:#E63946;
+    --display:'Space Grotesk', sans-serif;
+    --body:'Inter', -apple-system, sans-serif;
+    --mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto;} *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;} }
+  body{
+    font-family:var(--body);
+    background:
+      radial-gradient(1000px 560px at 88% -8%, rgba(0,180,216,0.10), transparent 60%),
+      radial-gradient(700px 480px at -8% 40%, rgba(255,183,3,0.05), transparent 60%),
+      var(--navy);
+    color:var(--ink);
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;}
+  img{max-width:100%;display:block;}
+  :focus-visible{outline:2px solid var(--cyan); outline-offset:2px;}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 24px;}
+  .eyebrow{
+    font-family:var(--mono); font-size:11px; letter-spacing:0.16em; text-transform:uppercase;
+    color:var(--cyan); margin-bottom:14px; display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{content:"";width:16px;height:1px;background:var(--cyan);display:inline-block;}
+  .eyebrow.amber{color:var(--amber);}
+  .eyebrow.amber::before{background:var(--amber);}
+
+  /* NAV */
+  nav{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:20px 24px; max-width:1140px; margin:0 auto;
+    border-bottom:1px solid var(--line);
+  }
+  .nav-logo{display:flex; align-items:center; gap:10px;}
+  .nav-mark{width:30px;height:30px;flex-shrink:0;}
+  .nav-logo-text{display:flex; flex-direction:column; line-height:1.05;}
+  .nav-logo-text span{font-family:var(--display); font-size:19px; font-weight:700; color:var(--ink); letter-spacing:0.01em;}
+  .nav-logo-text small{font-family:var(--mono); font-size:9px; color:var(--ink-faint); letter-spacing:0.13em; margin-top:2px;}
+  .nav-links{display:flex; gap:28px; align-items:center;}
+  .nav-links a{color:var(--ink-dim); text-decoration:none; font-size:14px; font-weight:500;}
+  .nav-links a:hover{color:var(--cyan);}
+  .nav-cta{
+    background:transparent; border:1px solid var(--line-strong); color:var(--ink);
+    padding:9px 18px; border-radius:8px; font-size:13.5px; font-weight:600; text-decoration:none;
+  }
+  .nav-cta:hover{border-color:var(--cyan); color:var(--cyan);}
+
+  /* HERO */
+  .hero{padding:88px 24px 84px; max-width:1140px; margin:0 auto; display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center;}
+  .hero h1{
+    font-family:var(--display); font-weight:600; font-size:clamp(36px,5vw,56px);
+    line-height:1.06; letter-spacing:-0.01em; margin-bottom:20px;
+  }
+  .hero h1 em{font-style:normal; font-weight:600; color:var(--cyan);}
+  .hero p.lede{font-size:16.5px; color:var(--ink-dim); max-width:470px; margin-bottom:32px;}
+  .hero-btns{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:34px;}
+  .btn-primary{
+    background:linear-gradient(135deg, var(--cyan-deep), var(--cyan));
+    color:#03131c; padding:14px 26px; border-radius:9px; font-weight:700;
+    text-decoration:none; font-size:14px; display:inline-flex; align-items:center; gap:8px;
+    letter-spacing:0.01em;
+  }
+  .btn-secondary{
+    background:transparent; border:1px solid var(--line-strong); color:var(--ink);
+    padding:14px 26px; border-radius:9px; font-weight:600; text-decoration:none; font-size:14px;
+  }
+  .btn-secondary:hover{border-color:var(--cyan);}
+  .hero-trust{display:flex; gap:22px; flex-wrap:wrap;}
+  .hero-trust div{font-family:var(--mono); font-size:10.5px; color:var(--ink-faint); letter-spacing:0.03em;}
+  .hero-trust strong{color:var(--ink-dim); font-weight:600;}
+
+  /* SIGNATURE: instrument readout card */
+  .scope-card{
+    position:relative; background:var(--panel); border:1px solid var(--line-strong);
+    border-radius:16px; padding:26px; box-shadow:0 30px 60px -28px rgba(0,0,0,0.65);
+  }
+  .scope-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;}
+  .scope-top .label{font-family:var(--mono); font-size:9.5px; letter-spacing:0.12em; color:var(--ink-faint); text-transform:uppercase;}
+  .scope-top .title{font-family:var(--display); font-size:16px; font-weight:600; margin-top:4px;}
+  .mode-badge{
+    display:inline-block; padding:3px 10px; border-radius:20px; font-size:10.5px; font-weight:600;
+    font-family:var(--mono); background:rgba(0,180,216,0.1); color:var(--cyan); border:1px solid rgba(0,180,216,0.4);
+  }
+  .scope-plot{width:100%; height:auto; margin:6px 0 14px; border-radius:8px; background:#0A1420; border:1px solid var(--line);}
+  .trace-path{
+    fill:none; stroke:var(--cyan); stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+    stroke-dasharray:900; stroke-dashoffset:900;
+    animation:draw 2.6s ease-out 0.3s forwards;
+  }
+  @keyframes draw{ to{ stroke-dashoffset:0; } }
+  .readout-row{display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); font-size:13px;}
+  .readout-row:last-of-type{border-bottom:none;}
+  .readout-row .name{color:var(--ink-dim);}
+  .readout-row .val{font-family:var(--mono); font-size:12.5px;}
+  .val.warn{color:var(--amber);}
+  .val.ok{color:var(--green);}
+  .scope-foot{
+    margin-top:16px; padding-top:14px; border-top:1px dashed var(--line-strong);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .scope-foot span{font-family:var(--mono); font-size:10px; color:var(--ink-faint);}
+
+  /* SECTIONS */
+  .section{padding:84px 24px; max-width:1140px; margin:0 auto;}
+  .section h2{font-family:var(--display); font-weight:600; font-size:clamp(27px,3.4vw,38px); margin-bottom:16px; letter-spacing:-0.01em;}
+  .section > p.lede{color:var(--ink-dim); font-size:16px; max-width:580px; margin-bottom:50px;}
+
+  /* WORKFLOW */
+  .flow{display:flex; align-items:stretch; gap:0; flex-wrap:wrap; border:1px solid var(--line); border-radius:14px; overflow:hidden;}
+  .flow-step{flex:1; min-width:180px; padding:24px 22px; border-right:1px solid var(--line); background:rgba(255,255,255,0.012); position:relative;}
+  .flow-step:last-child{border-right:none;}
+  .flow-step .tag{font-family:var(--mono); font-size:10px; color:var(--cyan); letter-spacing:0.09em; margin-bottom:10px;}
+  .flow-step h4{font-size:15px; font-weight:700; margin-bottom:6px; font-family:var(--display);}
+  .flow-step p{font-size:13px; color:var(--ink-faint);}
+
+  /* FEATURES */
+  .features{display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:14px; overflow:hidden;}
+  .feature{background:var(--navy-2); padding:28px 26px;}
+  .feature .tag{font-family:var(--mono); font-size:11px; color:var(--cyan); margin-bottom:14px; letter-spacing:0.03em;}
+  .feature h3{font-size:16.5px; font-weight:700; margin-bottom:9px; font-family:var(--display);}
+  .feature p{font-size:13.5px; color:var(--ink-faint); line-height:1.6;}
+
+  /* WHY */
+  .why{display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:center;}
+  .why-quote{font-family:var(--display); font-size:20px; line-height:1.5; color:var(--ink); border-left:2px solid var(--amber); padding-left:24px;}
+  .why-quote footer{margin-top:18px; font-family:var(--mono); font-size:11px; color:var(--ink-faint); letter-spacing:0.03em;}
+  .why-list{display:flex; flex-direction:column; gap:18px;}
+  .why-item{display:flex; gap:14px; align-items:flex-start;}
+  .why-item .dot{width:7px; height:7px; border-radius:50%; background:var(--green); margin-top:7px; flex-shrink:0;}
+  .why-item h5{font-size:14.5px; font-weight:700; margin-bottom:3px;}
+  .why-item p{font-size:13.5px; color:var(--ink-faint);}
+
+  /* MODES */
+  .modes{display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:18px;}
+  .mode{background:var(--navy-2); border:1px solid var(--line); border-radius:14px; padding:28px;}
+  .mode.featured{border-color:var(--cyan); background:linear-gradient(180deg, rgba(0,180,216,0.06), transparent 60%);}
+  .mode-tag{display:inline-block; padding:4px 11px; border-radius:20px; font-size:10px; font-weight:700; margin-bottom:14px; letter-spacing:0.04em; font-family:var(--mono);}
+  .mode-tag.a{background:rgba(0,180,216,0.12); color:var(--cyan);}
+  .mode-tag.b{background:rgba(155,114,207,0.14); color:#9B72CF;}
+  .mode-tag.c{background:rgba(255,183,3,0.14); color:var(--amber);}
+  .mode h3{font-family:var(--display); font-size:18px; font-weight:600; margin-bottom:6px;}
+  .mode .sub{font-size:12.5px; color:var(--ink-faint); margin-bottom:18px;}
+  .mode ul{list-style:none; margin-top:16px;}
+  .mode ul li{padding:8px 0; font-size:13px; color:var(--ink-dim); border-bottom:1px solid var(--line); display:flex; gap:9px;}
+  .mode ul li:last-child{border-bottom:none;}
+  .mode ul li::before{content:"—"; color:var(--cyan); font-weight:700;}
+
+  /* FAQ */
+  .faq{border-top:1px solid var(--line);}
+  .faq-item{border-bottom:1px solid var(--line); padding:22px 0;}
+  .faq-item h4{font-size:15px; font-weight:700; margin-bottom:8px;}
+  .faq-item p{font-size:13.5px; color:var(--ink-faint); max-width:680px;}
+
+  /* ABOUT */
+  .about{background:rgba(255,255,255,0.012); border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+  .about-inner{max-width:680px; margin:0 auto; padding:88px 24px; text-align:left;}
+  .about-inner h2{font-family:var(--display); font-size:30px; font-weight:600; margin-bottom:22px;}
+  .about-inner p{font-size:15.5px; color:var(--ink-dim); margin-bottom:16px;}
+
+  footer.site{padding:46px 24px 34px; text-align:center; border-top:1px solid var(--line);}
+  footer.site .flinks{margin-bottom:16px;}
+  footer.site a{color:var(--ink-faint); text-decoration:none; margin:0 12px; font-size:13px;}
+  footer.site a:hover{color:var(--cyan);}
+  footer.site p{color:var(--ink-faint); font-size:12.5px;}
+
+  @media (max-width:860px){
+    .hero{grid-template-columns:1fr; padding-top:60px;}
+    .why{grid-template-columns:1fr;}
+    nav{flex-wrap:wrap; gap:12px;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <svg class="nav-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" rx="7" fill="#0D1B2A"/>
+      <path d="M4 20 L9 20 L11 13 L14 24 L17 9 L20 20 L28 20" stroke="#00B4D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </svg>
+    <div class="nav-logo-text">
+      <span>APEX Marine</span>
+      <small>ENGINE DIAGNOSTICS</small>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="#workflow">How it works</a>
+    <a href="#features">Diagnostics</a>
+    <a href="#modes">Modes</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://apex-app.streamlit.app/" class="nav-cta">Open the app</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div>
+    <div class="eyebrow">For chief &amp; second engineers</div>
+    <h1>Read the trace.<br>Know what's <em>failing inside.</em></h1>
+    <p class="lede">APEX Marine turns a single indicator diagram — a CSV log, a spreadsheet, or a photograph off the gauge — into a cylinder-by-cylinder diagnosis: gas leakage percentage, injector wear, and a confidence score behind every call.</p>
+    <div class="hero-btns">
+      <a href="https://apex-app.streamlit.app/" class="btn-primary">→ Run a diagnosis</a>
+      <a href="#workflow" class="btn-secondary">See how it works</a>
+    </div>
+    <div class="hero-trust">
+      <div><strong>Dual-mode</strong> CNN-LSTM + SVM</div>
+      <div><strong>Offline-first</strong>, syncs when ready</div>
+      <div><strong>CSV, Excel,</strong> or photograph</div>
+    </div>
+  </div>
+
+  <div class="scope-card">
+    <div class="scope-top">
+      <div>
+        <div class="label">Cylinder 3 · Diagnostic window 360–722°CA</div>
+        <div class="title">Pressure Trace Readout</div>
+      </div>
+      <span class="mode-badge">SVM · BASELINE-FREE</span>
+    </div>
+    <svg class="scope-plot" viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
+      <line x1="0" y1="55" x2="600" y2="55" stroke="#1E3A5F" stroke-width="1"/>
+      <line x1="0" y1="110" x2="600" y2="110" stroke="#1E3A5F" stroke-width="1"/>
+      <line x1="0" y1="165" x2="600" y2="165" stroke="#1E3A5F" stroke-width="1"/>
+      <rect x="300" y="0" width="300" height="220" fill="#00C897" opacity="0.06"/>
+      <line x1="300" y1="0" x2="300" y2="220" stroke="#00C897" stroke-width="1" stroke-dasharray="4 4" opacity="0.5"/>
+      <path class="trace-path" d="M0,196 C40,193 80,190 118,182 C155,174 185,158 205,128 C222,100 233,58 248,32 C258,15 266,8 273,8 C281,8 290,20 302,52 C316,90 328,132 344,158 C363,186 388,199 418,204 C458,210 510,212 600,213"/>
+      <text x="4" y="18" font-family="IBM Plex Mono" font-size="10" fill="#8BACC4">bar</text>
+      <text x="304" y="18" font-family="IBM Plex Mono" font-size="10" fill="#00C897">window →</text>
+      <text x="4" y="214" font-family="IBM Plex Mono" font-size="10" fill="#8BACC4">0°</text>
+      <text x="290" y="214" font-family="IBM Plex Mono" font-size="10" fill="#8BACC4">360°</text>
+      <text x="574" y="214" font-family="IBM Plex Mono" font-size="10" fill="#8BACC4">720°</text>
+    </svg>
+    <div class="readout-row"><span class="name">Cylinder leakage</span><span class="val warn">8% · Borderline</span></div>
+    <div class="readout-row"><span class="name">Injector state</span><span class="val ok">Nominal · 0.70mm</span></div>
+    <div class="readout-row"><span class="name">Decision margin</span><span class="val">0.21</span></div>
+    <div class="readout-row"><span class="name">Confidence</span><span class="val">76.4%</span></div>
+    <div class="scope-foot">
+      <span>Queued locally · awaiting shore sync</span>
+      <span>#0042</span>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="workflow">
+  <div class="eyebrow">How it works</div>
+  <h2>From a photo of the gauge<br>to a cylinder diagnosis</h2>
+  <p class="lede">Four steps, no teardown required to find out what's wrong.</p>
+
+  <div class="flow">
+    <div class="flow-step">
+      <div class="tag">INPUT</div>
+      <h4>Capture</h4>
+      <p>Upload a CSV or spreadsheet pressure log, or photograph a printed indicator diagram straight off the instrument.</p>
+    </div>
+    <div class="flow-step">
+      <div class="tag">φ · dp/dφ</div>
+      <h4>Extract</h4>
+      <p>The trace is digitised if needed, then reduced to invariant features across the 360–722°CA diagnostic window.</p>
+    </div>
+    <div class="flow-step">
+      <div class="tag">LSTM / SVM</div>
+      <h4>Diagnose</h4>
+      <p>CNN-LSTM compares against a matched baseline; SVM classifies from features alone. APEX picks the best available.</p>
+    </div>
+    <div class="flow-step">
+      <div class="tag">SYNC</div>
+      <h4>Queue &amp; sync</h4>
+      <p>Every reading is queued the moment it's diagnosed and uploaded to shore whenever a connection is available.</p>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="features">
+  <div class="eyebrow">On every reading</div>
+  <h2>What APEX actually measures</h2>
+  <p class="lede">Not a pass/fail light — a graded diagnosis with the numbers behind it, built around real cylinder pressure physics.</p>
+
+  <div class="features">
+    <div class="feature">
+      <div class="tag">LSTM · SVM</div>
+      <h3>Two independent engines</h3>
+      <p>CNN-LSTM reads the delta against a matched baseline operating point; SVM classifies from invariant features with no baseline at all. Each cross-checks the other.</p>
+    </div>
+    <div class="feature">
+      <div class="tag">0 / 8 / 16%</div>
+      <h3>Graded leakage classes</h3>
+      <p>Cylinder gas leakage is reported as healthy, moderate, or severe — with a decision margin attached, so a borderline call is never disguised as a confident one.</p>
+    </div>
+    <div class="feature">
+      <div class="tag">0.70 → 0.77mm</div>
+      <h3>Injector wear detection</h3>
+      <p>Spray-geometry erosion shows up as asymmetry in the pressure derivative long before it shows up on deck. APEX flags nozzle wear from the trace shape alone.</p>
+    </div>
+    <div class="feature">
+      <div class="tag">IMG → CURVE</div>
+      <h3>Photograph digitisation</h3>
+      <p>No logger output on hand? Photograph the printed diagram, set the axis limits, and APEX rebuilds the p–φ curve automatically for diagnosis.</p>
+    </div>
+    <div class="feature">
+      <div class="tag">QUEUE</div>
+      <h3>Offline diagnostic queue</h3>
+      <p>Diagnosis never waits on a signal. Every reading is analysed and held locally, ready to upload the moment shore connectivity returns.</p>
+    </div>
+    <div class="feature">
+      <div class="tag">SESSION</div>
+      <h3>Fleet-ready session stats</h3>
+      <p>Running totals of faults versus healthy readings, synced in one tap, so a chief engineer can hand over a shift with the full picture.</p>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="why">
+    <blockquote class="why-quote">
+      A pressure trace tells you everything about a cylinder, if you know how to read the shape of the curve. APEX reads it the same way an experienced engineer would — it just doesn't need thirty years to learn how.
+      <footer>— on the diagnostic philosophy behind APEX Marine</footer>
+    </blockquote>
+    <div class="why-list">
+      <div class="why-item"><div class="dot"></div><div><h5>Physics-grounded features</h5><p>Skewness, EVO pressure, asymmetry — invariant features derived from the trace itself, not a black box.</p></div></div>
+      <div class="why-item"><div class="dot"></div><div><h5>Works with or without a baseline</h5><p>No matched baseline on file? The SVM engine still classifies from the trace alone.</p></div></div>
+      <div class="why-item"><div class="dot"></div><div><h5>Built for the engine room</h5><p>Offline-capable by default — a weak shore signal never blocks a diagnosis.</p></div></div>
+      <div class="why-item"><div class="dot"></div><div><h5>Every call shows its margin</h5><p>Confidence and decision margin are surfaced on every reading, not hidden behind a verdict.</p></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="modes">
+  <div class="eyebrow">Diagnosis modes</div>
+  <h2>Auto-selects the best available engine</h2>
+  <p class="lede">APEX defaults to the highest-accuracy mode it has the data for, and tells you when it falls back.</p>
+  <div class="modes">
+    <div class="mode">
+      <span class="mode-tag c">DEMO</span>
+      <h3>Demo</h3>
+      <div class="sub">No trained model files loaded</div>
+      <ul>
+        <li>Heuristic ratio-based screening</li>
+        <li>Useful for a first look</li>
+        <li>Clearly labelled, never silent</li>
+      </ul>
+    </div>
+    <div class="mode featured">
+      <span class="mode-tag a">BASELINE-FREE</span>
+      <h3>SVM</h3>
+      <div class="sub">The default when no baseline is on file</div>
+      <ul>
+        <li>Classifies from invariant features alone</li>
+        <li>No matched operating point required</li>
+        <li>Full leakage &amp; injector probabilities</li>
+      </ul>
+    </div>
+    <div class="mode">
+      <span class="mode-tag b">HIGH ACCURACY</span>
+      <h3>CNN-LSTM</h3>
+      <div class="sub">When a matched baseline exists</div>
+      <ul>
+        <li>Compares against a stored reference curve</li>
+        <li>Matched by power and load setpoint</li>
+        <li>Falls back to SVM outside baseline range</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="faq">
+  <div class="eyebrow">FAQ</div>
+  <h2>Good to know</h2>
+  <div class="faq">
+    <div class="faq-item">
+      <h4>Do I need a baseline reading to get a diagnosis?</h4>
+      <p>No. The SVM engine classifies cylinder leakage and injector wear from the trace's own invariant features, with no baseline required. CNN-LSTM is used automatically when a matched baseline is available, for a higher-accuracy comparison.</p>
+    </div>
+    <div class="faq-item">
+      <h4>What if I only have a printed indicator diagram, not a data file?</h4>
+      <p>Photograph it. APEX digitises the printed curve from the image once you set the axis limits, then runs the same diagnostic pipeline as a logged CSV.</p>
+    </div>
+    <div class="faq-item">
+      <h4>What happens without a connection to shore?</h4>
+      <p>Nothing waits. Every reading is diagnosed and queued locally the moment you run it, then synced in one tap whenever a connection is available.</p>
+    </div>
+  </div>
+</div>
+
+<div class="about">
+  <div class="about-inner">
+    <div class="eyebrow">Why APEX</div>
+    <h2>Built around the trace, not around a checklist</h2>
+    <p>APEX Marine reads a diesel engine's cylinder pressure trace the way an experienced engineer does — by the shape of the curve across the 360°–722°CA window — and turns that into a graded, confidence-scored diagnosis for cylinder gas leakage and injector wear.</p>
+    <p>Two independent diagnostic engines, CNN-LSTM and SVM, cross-check every reading. Input comes from a logged CSV, a spreadsheet, or a single photograph of a printed indicator diagram — whatever is actually on hand in the engine room.</p>
+  </div>
+</div>
+
+<footer class="site">
+  <div class="flinks">
+    <a href="https://apex-app.streamlit.app/">Open the app</a>
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="terms.html">Terms of Service</a>
+    <a href="support.html">Support</a>
+  </div>
+  <p>© 2026 APEX Marine — AI Diesel Engine Fault Diagnostic System</p>
+</footer>
+
+</body>
+</html>
