@@ -165,7 +165,7 @@
   function twoResult(r) {
     const box = $('result'), of = (v) => r.cylinders.filter((c) => v.includes(c.verdict)).map((c) => c.name), many = (a) => (a.length > 1 ? 'Cylinders ' : 'Cylinder ') + list(a);
     const ill = of(['heavy']), odd = of(['known', 'undecided', 'unknown']), open = of(['not_judged', 'no_signal']);
-    const sum = ill.length ? `${many(ill)}: heavy fault` : odd.length ? `${many(odd)}: something has changed` : open.length ? 'No heavy fault seen, small changes not judged' : 'No change found';
+    const sum = ill.length ? `${many(ill)} ${ill.length > 1 ? 'are' : 'is'} ${r.cylinders.every((c) => c.verdict !== 'heavy' || c.heavy === 'not_burning') ? 'not burning' : 'much weaker or not burning'}` : odd.length ? `${many(odd)} ${odd.length > 1 ? 'have' : 'has'} changed` : open.length ? 'No heavy fault seen. Small changes could not be judged' : 'No change found in any cylinder';
     const s = r.session, past = r.compared_with === 'own past';
     const sub = `${r.engine || 'Engine'}, ${s.time.slice(0, 16)}, ${s.rpm[0] === s.rpm[1] ? s.rpm[0] : s.rpm.join(' to ')} rpm, ${s.measurements} measurement${s.measurements === 1 ? '' : 's'}. ` + (past ? `Compared with ${s.earlier_sessions} earlier sessions of this engine.` : r.compared_with ? 'Compared with the other cylinders only: there is not enough history, so expect about one wrong alarm in eight cylinders.' : '');
     const top = el('div', 'bar noprint'), lab = el('label', '', 'Session'), sel = el('select');
