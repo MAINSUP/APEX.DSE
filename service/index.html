@@ -42,14 +42,12 @@
     </div>
 
     <div id="two" role="tabpanel" aria-labelledby="tab-two">
-      <ol class="steps">
-        <li><b>Get the converter</b><p>A small Windows 10/11 program. It needs no installation and sends nothing.</p>
-          <a class="second" href="../downloads/apex-pmi-converter.exe" download>Download converter (4.4 MB)</a>
-          <details><summary>Windows shows a warning?</summary><p>The program is not signed yet, so Windows may say "Windows protected your PC". Choose "More info", then "Run anyway". Ask your IT department first if the computer belongs to the ship network.</p></details></li>
-        <li><b>Convert your pmi.dat</b><p>Start the program and choose the PMI database. It is not changed. A file named <span class="file">apex-pmi-date.npz</span> appears beside it.</p></li>
-        <li><b>Upload the file</b><p>It is analysed and then dropped. We do not keep it.</p>
-          <label class="drop" id="drop-two"><input type="file" id="file-two" accept=".npz"><span>Choose the .npz file or drop it here</span></label></li>
-      </ol>
+      <p class="intro">Choose the <span class="file">pmi.dat</span> of your MAN PMI system. It is read here in your browser and stays on your computer. Only the engine type, dates, speed and pressure curves go to our server. They are analysed and then dropped.</p>
+      <label class="drop" id="drop-two"><input type="file" id="file-two" multiple><span>Choose pmi.dat or drop it here</span></label>
+      <p class="small">If there is a file <span class="file">pmi.dat-wal</span> beside it, choose both together: it holds the newest measurements.</p>
+      <details><summary>The PMI computer has no internet</summary><p>Copy <span class="file">pmi.dat</span> (and <span class="file">pmi.dat-wal</span>, if there is one) to a USB stick and open it here on another computer. Follow the USB rules of your ship.</p></details>
+      <details><summary>The database is too large, or you prefer a program</summary><p>The Windows program does the same without a browser and makes a small <span class="file">.npz</span> file. Choose that file here. The program is not signed yet, so Windows warns at the first start: choose "More info", then "Run anyway".</p>
+        <a class="second" href="../downloads/apex-pmi-converter.exe" download>Download for Windows 10/11 (4.4 MB)</a></details>
     </div>
 
     <div id="four" role="tabpanel" aria-labelledby="tab-four" hidden>

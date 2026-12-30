@@ -36,8 +36,9 @@ button:disabled{opacity:.5;cursor:default}
 .steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;border:1px solid var(--cyan);display:grid;place-items:center;font:600 15px var(--head)}
 .steps p{margin:2px 0 10px;color:var(--dim)}
 .file{font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--ink)}
+.intro{max-width:44em;margin:0 0 16px}
 details{margin-top:10px;font-size:14px;color:var(--dim)}
-summary{cursor:pointer}
+summary{cursor:pointer;padding:6px 0;color:var(--cyan)}
 .drop{border:2px dashed var(--grey);border-radius:12px;padding:26px 20px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer;position:relative;margin:0}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;margin:0}
 .drop:hover,.drop.over,.drop:focus-within{border-color:var(--cyan);background:#E6F1F3}

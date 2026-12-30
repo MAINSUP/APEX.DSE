@@ -27,7 +27,7 @@
     const inside = !!session && mode !== 'fresh';
     $('door').hidden = inside; $('desk').hidden = !inside; $('who').hidden = !inside;
     $('email').textContent = inside ? session.user.email || '' : '';
-    if (!inside) { $('result').replaceChildren(); $('result').hidden = true; keep = null; }
+    if (!inside) { $('result').replaceChildren(); $('result').hidden = true; keep = null; made = null; }
   }
   const say = (text, bad) => { put($('door-note'), text); $('door-note').classList.toggle('bad', !!bad); };
 
@@ -89,10 +89,10 @@
     put($('busy'), ''); working = false;
   }
   function drop(box, input, take) {
-    input.addEventListener('change', () => { if (input.files[0]) take(input.files[0]); input.value = ''; });
+    input.addEventListener('change', () => { if (input.files[0]) take([...input.files]); input.value = ''; });
     ['dragenter', 'dragover'].forEach((n) => box.addEventListener(n, (e) => { e.preventDefault(); box.classList.add('over'); }));
     ['dragleave', 'drop'].forEach((n) => box.addEventListener(n, (e) => { e.preventDefault(); box.classList.remove('over'); }));
-    box.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) take(e.dataTransfer.files[0]); });
+    box.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) take([...e.dataTransfer.files]); });
   }
   const tabs = ['two', 'four'];
   tabs.forEach((n) => $('tab-' + n).addEventListener('click', () => {
@@ -159,7 +159,35 @@
     const f = new FormData(); f.append('file', file); if (session) f.append('session', session);
     const r = await call('/analyse-pmi', f); keep = file; twoResult(r);
   });
-  drop($('drop-two'), $('file-two'), (f) => sendTwo(f));
+  /* pmi.dat is converted in the browser (convert-worker.js); a file that is already converted is sent as it is */
+  let made = null;
+  const toSmallFile = (main, side) => new Promise((ok, no) => {
+    const w = new Worker('convert-worker.js'), end = (fn, x) => { w.terminate(); fn(x); };
+    w.onmessage = (e) => { const d = e.data; if (d.progress) put($('busy'), d.progress + ' …'); else if (d.error) end(no, new Error(d.error)); else end(ok, d.result); };
+    w.onerror = (e) => { e.preventDefault(); end(no, new Error('This browser cannot read the database. Use a current Chrome, Edge or Firefox, or the Windows program below.')); };
+    w.postMessage({ main, side });
+  });
+  async function takeTwo(files) {
+    const side = files.find((f) => /-wal$/i.test(f.name)), rest = files.filter((f) => !/-(wal|shm)$/i.test(f.name)), main = rest[0];
+    if (!main || rest.length > 1) return job('', async () => { throw new Error(main ? 'Choose one database at a time.' : 'Choose pmi.dat together with its -wal file.'); });
+    const zip = String.fromCharCode(...new Uint8Array(await main.slice(0, 2).arrayBuffer())) === 'PK';
+    if (zip) { made = null; return sendTwo(main); }
+    let file = null;
+    await job('Opening the database …', async () => {
+      const r = await toSmallFile(main, side), name = 'apex-pmi-' + r.last.slice(0, 10);
+      file = new File([r.npz], name + '.npz', { type: 'application/octet-stream' }); made = { ...r, name, file, npz: null, side: !!side };
+    });
+    if (file) await sendTwo(file);
+  }
+  const save = (data, name) => { const a = el('a'); a.href = URL.createObjectURL(data); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); };
+  function madeNote() {
+    if (!made) return [];
+    const box = el('div', 'note noprint'), row = el('div'), b = (text, fn) => { const x = el('button', 'link', text); x.type = 'button'; x.addEventListener('click', fn); row.append(x); };
+    box.append(el('p', '', `Read from your database: ${made.kept} of ${made.inFile} measurements, ${made.first.slice(0, 10)} to ${made.last}. ${made.side ? 'The side file was included.' : 'If newer ones are missing, look for a file pmi.dat-wal beside it and choose both.'}`));
+    b('Save the small file for the phone app', () => save(made.file, made.name + '.npz')); b('Save the last measurement for Excel', () => save(new Blob([made.csv], { type: 'text/csv' }), made.name + '-last-measurement.csv'));
+    box.append(row); return [box];
+  }
+  drop($('drop-two'), $('file-two'), takeTwo);
   const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 
   function twoResult(r) {
@@ -179,14 +207,14 @@
     r.cylinders.forEach((c) => { const [k, head, text] = words(c), b = el('button'); b.type = 'button'; b.dataset.n = c.name; const t = el('b', '', `Cylinder ${c.name}: ${head}`); b.append(icon(k), t, el('span', 't', text + (c.pmax_out_of_balance ? ` Peak pressure is ${Math.abs(c.pmax_from_average)} bar ${c.pmax_from_average > 0 ? 'above' : 'below'} the average.` : ''))); b.addEventListener('click', () => pick(c.name)); cards.append(b); });
     const wide = el('div', 'wide'), tab = el('table'), head = el('tr'); ['Cylinder', 'Peak, bar', 'From average', 'At TDC, bar', '40° after TDC, bar'].forEach((h) => head.append(el('th', '', h))); tab.append(head);
     r.cylinders.filter((c) => c.numbers).forEach((c) => { const q = el('tr'); [c.name, c.numbers.pmax.toFixed(1), (c.pmax_from_average > 0 ? '+' : '') + c.pmax_from_average.toFixed(1), c.numbers.p_tdc.toFixed(1), c.numbers.p_expansion_40.toFixed(1)].forEach((v) => q.append(el('td', '', v))); tab.append(q); }); wide.append(tab);
-    box.replaceChildren(el('p', 'sum', sum), el('p', 'sub', sub), top, cards, draw, ...(tab.rows.length > 1 ? [el('h3', '', 'Numbers'), wide] : []),
+    box.replaceChildren(el('p', 'sum', sum), el('p', 'sub', sub), ...madeNote(), top, cards, draw, ...(tab.rows.length > 1 ? [el('h3', '', 'Numbers'), wide] : []),
       el('p', 'note keep', 'This is a trial service, tested on one real engine. "No change found" does not mean "no fault": slow wear and faults that do not alter the pressure, such as liner scuffing, are not seen.'));
     reveal(); pick(ill[0] || odd[0] || r.cylinders[0].name);
   }
 
   /* ---------- four-stroke ---------- */
   let log = null;
-  drop($('drop-four'), $('file-four'), (file) => job('Reading the file.', async () => {
+  drop($('drop-four'), $('file-four'), ([file]) => job('Reading the file.', async () => {
     $('columns').hidden = true; $('result').hidden = true; const f = new FormData(); f.append('file', file); const r = await call('/parse-file', f); log = file;
     ['col-phi', 'col-p'].forEach((id, k) => { $(id).replaceChildren(...r.columns.map((c, i) => { const o = el('option', '', c); o.value = c; o.selected = i === Math.min(k, r.columns.length - 1); return o; })); }); $('columns').hidden = false;
   }));
