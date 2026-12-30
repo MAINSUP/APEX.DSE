@@ -69,7 +69,7 @@
   <div class="nav-links">
     <a href="index.html">Home</a>
     <a href="privacy.html">Privacy</a>
-    <a href="https://apex-app.streamlit.app/">Open the app</a>
+    <a href="service/">Check your engine</a>
   </div>
 </nav>
 
@@ -85,47 +85,24 @@
     <div class="card">
       <h3>📧 Email Support</h3>
       <p>For technical issues, a diagnosis you'd like a second look at, or general questions.</p>
-      <a href="mailto:support@apex-marine.app" class="contact-btn">support@apex-marine.app</a>
+      <a href="mailto:support@dse.codes" class="contact-btn">support@dse.codes</a>
     </div>
     <div class="card">
       <h3>🚢 Fleet &amp; Enterprise</h3>
-      <p>Deploying APEX across a fleet, or want cloud sync wired into your shore systems?</p>
-      <a href="mailto:sales@apex-marine.app" class="contact-btn">sales@apex-marine.app</a>
+      <p>Do you want to use APEX for several ships, or test it on your engine type?</p>
+      <a href="mailto:info@dse.codes" class="contact-btn">info@dse.codes</a>
     </div>
   </div>
 
   <h2>Frequently asked questions</h2>
   <div class="faq">
-    <div class="faq-item">
-      <div class="tag">GETTING STARTED</div>
-      <div class="q">What file formats can I upload?</div>
-      <div class="a">CSV and Excel (.xlsx/.xls) pressure logs with a crank angle column and a pressure column, or a photograph/scan of a printed indicator diagram — APEX digitises the curve automatically once you set the axis limits.</div>
-    </div>
-    <div class="faq-item">
-      <div class="tag">MODES</div>
-      <div class="q">Which diagnostic mode will run?</div>
-      <div class="a">On "Auto," APEX uses CNN-LSTM whenever a matched baseline operating point is available, and falls back to the baseline-free SVM engine otherwise. You can also force a specific mode from the sidebar.</div>
-    </div>
-    <div class="faq-item">
-      <div class="tag">MODES</div>
-      <div class="q">The app says "Demo mode" — what does that mean?</div>
-      <div class="a">It means the trained SVM or CNN-LSTM model files aren't loaded in this deployment, so APEX is using a simplified heuristic screen instead. Demo-mode results are clearly labelled and shouldn't be treated as a full diagnosis.</div>
-    </div>
-    <div class="faq-item">
-      <div class="tag">RESULTS</div>
-      <div class="q">What does "decision margin" mean?</div>
-      <div class="a">It's the gap between the top predicted class and the next most likely one. A low margin means the result is borderline — APEX flags this explicitly so you know to treat the reading with extra caution or re-test at a different load.</div>
-    </div>
-    <div class="faq-item">
-      <div class="tag">SYNC</div>
-      <div class="q">How does cloud sync work?</div>
-      <div class="a">Every diagnosis is added to a local queue automatically. Nothing leaves your session until you tap "Sync to Cloud," at which point the queued packets are uploaded and the queue is cleared.</div>
-    </div>
-    <div class="faq-item">
-      <div class="tag">DATA</div>
-      <div class="q">Is my data safe?</div>
-      <div class="a">Pressure logs and images are processed only to run the diagnosis and are not sent to a third-party AI service. See our <a href="privacy.html">Privacy Policy</a> for full details.</div>
-    </div>
+    <div class="faq-item"><div class="tag">TWO-STROKE</div><div class="q">Where do I find pmi.dat?</div><div class="a">It is the database of the MAN PMI software, on the PMI computer. Close the PMI software normally, then copy the file. If a file with the same name and the ending -wal lies beside it, copy it too: it holds the newest measurements.</div></div>
+    <div class="faq-item"><div class="tag">TWO-STROKE</div><div class="q">Windows warns me about the converter.</div><div class="a">The program is not signed yet, so Windows does not know it. Choose "More info", then "Run anyway". Ask your IT department first if the computer belongs to the ship network.</div></div>
+    <div class="faq-item"><div class="tag">TWO-STROKE</div><div class="q">My newest measurement is missing.</div><div class="a">PMI saves a measurement only when it is told to. Look at the date of the last saved measurement in the PMI software. The converter shows the same date at the end.</div></div>
+    <div class="faq-item"><div class="tag">FOUR-STROKE</div><div class="q">What file formats can I upload?</div><div class="a">CSV and Excel (.xlsx, .xls) with one column for crank angle, 0 to 720 degrees with firing at 360, and one for pressure in bar, kPa or MPa.</div></div>
+    <div class="faq-item"><div class="tag">PHOTO</div><div class="q">How do I photograph a diagram?</div><div class="a">Straight from above, in good light, with the whole frame in the picture. Then enter the values at the ends of the axes. A photo is less exact than a data file: only about one photo in four gets a clear answer.</div></div>
+    <div class="faq-item"><div class="tag">RESULTS</div><div class="q">What does "I don't know" mean?</div><div class="a">The curve is not like anything APEX knows. It can be another fault, another engine or a sensor error. Measure again; if it stays, look at this cylinder.</div></div>
+    <div class="faq-item"><div class="tag">DATA</div><div class="q">How do I delete my data?</div><div class="a">In the app: History, then Clear history. For a web account, write to us from the address of the account. See the <a href="privacy.html">Privacy Policy</a>.</div></div>
   </div>
 
 </div>

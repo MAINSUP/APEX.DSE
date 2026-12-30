@@ -1,0 +1,201 @@
+'use strict';
+(() => {
+  const C = window.APEX, $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const put = (node, text) => { node.hidden = !text; node.textContent = text || ''; };
+  const ready = C.supabaseUrl && C.supabaseAnonKey && window.supabase;
+  const sb = ready ? window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey) : null;
+  const here = location.origin + location.pathname;
+
+  /* ---------- sign in ---------- */
+  let mode = 'in';
+  const MODES = {
+    in: ['Sign in', 'Sign in'], up: ['Create an account', 'Create account'],
+    forgot: ['Reset your password', 'Send the link'], fresh: ['Choose a new password', 'Save password'],
+  };
+  function setMode(m) {
+    mode = m;
+    $('form-title').textContent = MODES[m][0]; $('go').textContent = MODES[m][1];
+    $('email-row').hidden = m === 'fresh'; $('in-email').required = m !== 'fresh';
+    $('pass-row').hidden = m === 'forgot'; $('in-pass').required = m !== 'forgot';
+    $('in-pass').autocomplete = m === 'in' ? 'current-password' : 'new-password';
+    document.querySelectorAll('[data-mode]').forEach((b) => { b.hidden = b.dataset.mode === m || (m === 'fresh') || (b.dataset.mode === 'forgot' && m === 'up'); });
+    $('google').hidden = !C.google || m === 'forgot' || m === 'fresh';
+    put($('door-note'), '');
+  }
+  function show(session) {
+    const inside = !!session && mode !== 'fresh';
+    $('door').hidden = inside; $('desk').hidden = !inside; $('who').hidden = !inside;
+    $('email').textContent = inside ? session.user.email || '' : '';
+    if (!inside) { $('result').replaceChildren(); $('result').hidden = true; keep = null; }
+  }
+  const say = (text, bad) => { put($('door-note'), text); $('door-note').classList.toggle('bad', !!bad); };
+
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!sb) return;
+    const email = $('in-email').value.trim(), password = $('in-pass').value;
+    $('go').disabled = true; put($('door-note'), '');
+    try {
+      if (mode === 'in') {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      } else if (mode === 'up') {
+        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: here } });
+        if (error) throw error;
+        if (!data.session) say('Almost done: open the link in the email we sent you. If you already have an account, sign in instead.');
+      } else if (mode === 'forgot') {
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: here });
+        if (error) throw error;
+        say('If this address has an account, a link is on its way.');
+      } else {
+        const { error } = await sb.auth.updateUser({ password });
+        if (error) throw error;
+        mode = 'in'; show((await sb.auth.getSession()).data.session); setMode('in');
+      }
+      $('in-pass').value = '';
+    } catch (e) { say(e.message || 'That did not work. Please try again.', true); }
+    $('go').disabled = false;
+  });
+  $('google').addEventListener('click', () => sb && sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here } }));
+  $('signout').addEventListener('click', () => sb.auth.signOut({ scope: 'local' }));
+  setMode('in');
+  if (sb) {
+    sb.auth.onAuthStateChange((event, session) => { if (event === 'PASSWORD_RECOVERY') setMode('fresh'); show(session); });
+    const q = new URLSearchParams(location.hash.slice(1) || location.search);
+    if (q.get('error_description')) say(q.get('error_description'), true);
+  } else { show(null); say('Sign-in is not set up yet. Please come back later.', true); $('go').disabled = true; }
+
+  /* ---------- talking to the server ---------- */
+  async function call(path, body) {
+    const s = (await sb.auth.getSession()).data.session;
+    if (!s) { show(null); throw new Error('Please sign in again.'); }
+    const init = { method: 'POST', headers: { Authorization: 'Bearer ' + s.access_token }, signal: AbortSignal.timeout(180000) };
+    if (body instanceof FormData) init.body = body;
+    else { init.body = JSON.stringify(body); init.headers['Content-Type'] = 'application/json'; }
+    let r;
+    try { r = await fetch(C.api + path, init); }
+    catch (e) { throw new Error(e.name === 'TimeoutError' ? 'The server took too long to answer. Please try again.' : 'The server cannot be reached. Check your connection.'); }
+    const data = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(data && typeof data.detail === 'string' ? data.detail : r.status === 413 ? 'The file is too large.' : `The server could not use this file (${r.status}).`);
+    return data;
+  }
+  let working = false;
+  async function job(text, fn) {
+    if (working) return;
+    working = true; put($('error'), ''); put($('busy'), text);
+    try { await fn(); } catch (e) { put($('error'), e.message); $('error').scrollIntoView({ block: 'nearest' }); }
+    put($('busy'), ''); working = false;
+  }
+  function drop(box, input, take) {
+    input.addEventListener('change', () => { if (input.files[0]) take(input.files[0]); input.value = ''; });
+    ['dragenter', 'dragover'].forEach((n) => box.addEventListener(n, (e) => { e.preventDefault(); box.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((n) => box.addEventListener(n, (e) => { e.preventDefault(); box.classList.remove('over'); }));
+    box.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) take(e.dataTransfer.files[0]); });
+  }
+  const tabs = ['two', 'four'];
+  tabs.forEach((n) => $('tab-' + n).addEventListener('click', () => {
+    tabs.forEach((m) => { $('tab-' + m).setAttribute('aria-selected', String(m === n)); $(m).hidden = m !== n; });
+    $('result').hidden = true; put($('error'), '');
+  }));
+  const reveal = () => { $('result').hidden = false; $('result').focus({ preventScroll: true }); $('result').scrollIntoView({ block: 'start' }); };
+
+  /* ---------- pieces ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, at, text) => { const e = document.createElementNS(NS, tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); if (text !== undefined) e.textContent = text; return e; };
+  function icon(kind) {
+    const s = sv('svg', { viewBox: '0 0 24 24', width: 26, height: 26, fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: kind });
+    s.append(...{ good: [['circle', { cx: 12, cy: 12, r: 9.5 }], ['path', { d: 'M7.5 12.5l3 3 6-7' }]], warn: [['path', { d: 'M12 3L22 20H2z' }], ['path', { d: 'M12 10v4M12 17v.1' }]],
+      badc: [['path', { d: 'M8 2h8l6 6v8l-6 6H8l-6-6V8z' }], ['path', { d: 'M12 7v6M12 16.5v.1' }]], dim: [['circle', { cx: 12, cy: 12, r: 9.5 }], ['path', { d: 'M9.3 9.5a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.7M12 17v.1' }]] }[kind].map(([t, a]) => sv(t, a)));
+    return s;
+  }
+  function step(range, n) { const r = range / n, p = 10 ** Math.floor(Math.log10(r)), f = r / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+
+  /** lines: [{name, y}], one chosen line in colour, the others grey */
+  function chart(title, x, lines, chosen, unit, symmetric) {
+    const W = Math.max(320, Math.min(900, $('result').clientWidth - 26)), H = 272, L = 46, R = 12, T = 12, B = 46;
+    const all = lines.flatMap((l) => l.y); let lo = Math.min(...all), hi = Math.max(...all);
+    if (symmetric) { hi = Math.max(Math.abs(lo), Math.abs(hi), 3); lo = -hi; } else lo = Math.min(0, lo);
+    const pad = (hi - lo) * 0.05; hi += pad; if (symmetric) lo -= pad;
+    const X = (v) => L + (v - x[0]) / (x[x.length - 1] - x[0]) * (W - L - R), Y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+    const box = el('div', 'chart'), s = sv('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${title}, cylinder ${chosen} highlighted. The values are in the table below.` });
+    const q = step(hi - lo, 4);
+    for (let v = Math.ceil(lo / q) * q; v <= hi; v += q) s.append(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: 'var(--line)', 'stroke-width': Math.abs(v) < 1e-9 ? 1.6 : 0.8 }), sv('text', { x: L - 7, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--dim)' }, String(+v.toFixed(2))));
+    const qx = step(x[x.length - 1] - x[0], 6);
+    for (let v = Math.ceil(x[0] / qx) * qx; v <= x[x.length - 1]; v += qx) s.append(sv('text', { x: X(v), y: H - 28, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--dim)' }, String(+v.toFixed(1))));
+    s.append(sv('text', { x: W - R, y: H - 8, 'text-anchor': 'end', 'font-size': 11.5, fill: 'var(--dim)' }, 'degrees around top dead centre'));
+    [...lines].sort((a, b) => (a.name === chosen) - (b.name === chosen)).forEach((l) => s.append(sv('polyline', { points: l.y.map((v, i) => `${X(x[i]).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), fill: 'none', stroke: l.name === chosen ? 'var(--cyan)' : 'var(--grey)', 'stroke-width': l.name === chosen ? 2.4 : 1, 'stroke-linejoin': 'round' })));
+    const own = lines.find((l) => l.name === chosen), hair = sv('line', { y1: T, y2: H - B, stroke: 'var(--ink)', 'stroke-width': 1, visibility: 'hidden' }), dot = sv('circle', { r: 4.5, fill: 'var(--cyan)', stroke: 'var(--panel)', 'stroke-width': 2, visibility: 'hidden' }), tip = el('div', 'tip'); tip.hidden = true;
+    s.append(hair, dot);
+    if (own) {
+      s.addEventListener('pointermove', (e) => {
+        const b = s.getBoundingClientRect(), at = (e.clientX - b.left) / b.width * W; let k = 0; x.forEach((v, i) => { if (Math.abs(X(v) - at) < Math.abs(X(x[k]) - at)) k = i; });
+        hair.setAttribute('x1', X(x[k])); hair.setAttribute('x2', X(x[k])); dot.setAttribute('cx', X(x[k])); dot.setAttribute('cy', Y(own.y[k])); [hair, dot].forEach((h) => h.setAttribute('visibility', 'visible'));
+        tip.hidden = false; tip.textContent = `${x[k]}°: ${own.y[k].toFixed(1)} ${unit}`; const px = X(x[k]) / W * b.width; tip.style.top = '10px'; tip.style.left = Math.max(4, Math.min(b.width - tip.offsetWidth, px + (px > b.width / 2 ? -tip.offsetWidth - 2 : 26))) + 'px';
+      });
+      s.addEventListener('pointerleave', () => { tip.hidden = true; [hair, dot].forEach((h) => h.setAttribute('visibility', 'hidden')); });
+    }
+    const key = el('div', 'key'); const a = el('span'), c = el('span');
+    if (own) { a.append(el('i'), `Cylinder ${chosen}`); key.append(a); } if (lines.length > 1) { c.append(el('i', 'o'), 'Other cylinders'); key.append(c); }
+    box.append(key, s, tip); return box;
+  }
+
+  /* ---------- two-stroke ---------- */
+  const NAME = { leak: 'Gas loss', level: 'Pressure level', zero: 'Low-pressure part shifted', angle: 'Curve shifted in angle', fuel: 'Fuel burned', timing: 'Combustion timing' };
+  const sized = (c) => `${NAME[c.cause] || c.cause}: about ${Math.abs(c.size)} ${c.unit}. ${c.meaning[0].toUpperCase()}${c.meaning.slice(1)}.`;
+  function words(c) {
+    switch (c.verdict) {
+      case 'normal': return ['good', 'No change found', ''];
+      case 'heavy': return ['badc', c.heavy === 'not_burning' ? 'Does not burn' : 'Much weaker than the others', `${c.reason} Seen in ${c.seen_in} measurement${c.seen_in === 1 ? '' : 's'}.`];
+      case 'known': return ['warn', c.candidates.map((x) => NAME[x.cause] || x.cause).join(' and ') + ' changed', c.candidates.map(sized).join(' ')];
+      case 'undecided': return ['warn', 'Changed, cause not clear', 'Possible: ' + c.candidates.map(sized).join(' Or: ')];
+      case 'unknown': return ['warn', "Changed, I don't know why", 'The curve has changed in a way that no known cause explains. Look at this cylinder first.'];
+      default: return ['dim', 'Not judged', c.reason || ''];
+    }
+  }
+  let keep = null;                     // the uploaded file stays in this page only, to look at other sessions
+  const sendTwo = (file, session) => job('Analysing the file. This takes a few seconds.', async () => {
+    const f = new FormData(); f.append('file', file); if (session) f.append('session', session);
+    const r = await call('/analyse-pmi', f); keep = file; twoResult(r);
+  });
+  drop($('drop-two'), $('file-two'), (f) => sendTwo(f));
+  const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+
+  function twoResult(r) {
+    const box = $('result'), of = (v) => r.cylinders.filter((c) => v.includes(c.verdict)).map((c) => c.name), many = (a) => (a.length > 1 ? 'Cylinders ' : 'Cylinder ') + list(a);
+    const ill = of(['heavy']), odd = of(['known', 'undecided', 'unknown']), open = of(['not_judged', 'no_signal']);
+    const sum = ill.length ? `${many(ill)}: heavy fault` : odd.length ? `${many(odd)}: something has changed` : open.length ? 'No heavy fault seen, small changes not judged' : 'No change found';
+    const s = r.session, past = r.compared_with === 'own past';
+    const sub = `${r.engine || 'Engine'}, ${s.time.slice(0, 16)}, ${s.rpm[0] === s.rpm[1] ? s.rpm[0] : s.rpm.join(' to ')} rpm, ${s.measurements} measurement${s.measurements === 1 ? '' : 's'}. ` + (past ? `Compared with ${s.earlier_sessions} earlier sessions of this engine.` : r.compared_with ? 'Compared with the other cylinders only: there is not enough history, so expect about one wrong alarm in eight cylinders.' : '');
+    const top = el('div', 'bar noprint'), lab = el('label', '', 'Session'), sel = el('select');
+    r.sessions.forEach((q) => { const o = el('option', '', `${q.time.slice(0, 16)}, ${q.rpm[0] === q.rpm[1] ? q.rpm[0] : q.rpm.join(' to ')} rpm`); o.value = q.id; o.selected = q.id === s.id; sel.append(o); });
+    sel.addEventListener('change', () => sendTwo(keep, sel.value)); lab.append(sel); const pr = el('button', 'second', 'Print or save as PDF'); pr.addEventListener('click', () => print()); top.append(lab, pr);
+    const cards = el('div', 'cyl'), draw = el('div');
+    const pick = (n) => { [...cards.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.n === n))); draw.replaceChildren();
+      const d = r.cylinders.filter((c) => c.difference_pct);
+      if (d.length && d.some((c) => c.name === n)) draw.append(el('h3', '', `Cylinder ${n}: difference from ${past ? 'its usual state' : 'the other cylinders'}, %`), chart('Difference', r.angles, d.map((c) => ({ name: c.name, y: c.difference_pct })), n, '%', true));
+      const m = r.curves.measurement; draw.append(el('h3', '', `Cylinder ${n}: pressure, bar${m ? `, at ${m.time.slice(11, 16)}, ${m.rpm} rpm` : ''}`), chart('Pressure', r.curves.angles, r.curves.bar.map((y, i) => ({ name: String(i + 1), y })), n, 'bar', false)); };
+    r.cylinders.forEach((c) => { const [k, head, text] = words(c), b = el('button'); b.type = 'button'; b.dataset.n = c.name; const t = el('b', '', `Cylinder ${c.name}: ${head}`); b.append(icon(k), t, el('span', 't', text + (c.pmax_out_of_balance ? ` Peak pressure is ${Math.abs(c.pmax_from_average)} bar ${c.pmax_from_average > 0 ? 'above' : 'below'} the average.` : ''))); b.addEventListener('click', () => pick(c.name)); cards.append(b); });
+    const wide = el('div', 'wide'), tab = el('table'), head = el('tr'); ['Cylinder', 'Peak, bar', 'From average', 'At TDC, bar', '40° after TDC, bar'].forEach((h) => head.append(el('th', '', h))); tab.append(head);
+    r.cylinders.filter((c) => c.numbers).forEach((c) => { const q = el('tr'); [c.name, c.numbers.pmax.toFixed(1), (c.pmax_from_average > 0 ? '+' : '') + c.pmax_from_average.toFixed(1), c.numbers.p_tdc.toFixed(1), c.numbers.p_expansion_40.toFixed(1)].forEach((v) => q.append(el('td', '', v))); tab.append(q); }); wide.append(tab);
+    box.replaceChildren(el('p', 'sum', sum), el('p', 'sub', sub), top, cards, draw, ...(tab.rows.length > 1 ? [el('h3', '', 'Numbers'), wide] : []),
+      el('p', 'note keep', 'This is a trial service, tested on one real engine. "No change found" does not mean "no fault": slow wear and faults that do not alter the pressure, such as liner scuffing, are not seen.'));
+    reveal(); pick(ill[0] || odd[0] || r.cylinders[0].name);
+  }
+
+  /* ---------- four-stroke ---------- */
+  let log = null;
+  drop($('drop-four'), $('file-four'), (file) => job('Reading the file.', async () => {
+    $('columns').hidden = true; $('result').hidden = true; const f = new FormData(); f.append('file', file); const r = await call('/parse-file', f); log = file;
+    ['col-phi', 'col-p'].forEach((id, k) => { $(id).replaceChildren(...r.columns.map((c, i) => { const o = el('option', '', c); o.value = c; o.selected = i === Math.min(k, r.columns.length - 1); return o; })); }); $('columns').hidden = false;
+  }));
+  $('run-four').addEventListener('click', () => job('Checking the cylinder.', async () => {
+    if ($('col-phi').value === $('col-p').value) throw new Error('Choose two different columns.');
+    const f = new FormData(); f.append('file', log); f.append('phi_col', $('col-phi').value); f.append('p_col', $('col-p').value); const t = await call('/parse-file', f), r = await call('/diagnose', { phi: t.phi, p: t.p });
+    const LAB = { healthy: 'healthy', injector: 'worn injector', leak8: 'gas leak of about 8 mm²', leak16: 'gas leak of about 16 mm²' };
+    const head = r.verdict === 'unknown' ? "I don't know" : r.verdict === 'undecided' ? 'Not clear: ' + r.candidates.map((c) => LAB[c]).join(' or ') : r.candidates[0] === 'healthy' ? 'No fault found' : LAB[r.candidates[0]][0].toUpperCase() + LAB[r.candidates[0]].slice(1);
+    const n = Math.max(1, Math.ceil(t.phi.length / 400)), x = t.phi.filter((_, i) => i % n === 0).map((v) => +(v - 360).toFixed(1)), y = t.p.filter((_, i) => i % n === 0), box = $('result');
+    box.replaceChildren(el('p', 'sum', head), el('p', 'sub', r.reason || 'Based on this one trace.'), el('h3', '', `Pressure, ${r.pressure_unit}`), chart('Pressure', x, [{ name: '1', y }], '1', r.pressure_unit, false), el('p', 'note keep', 'This model has learned from a simulated engine and has not been checked on a real four-stroke engine. Confirm every result before you act on it.')); reveal();
+  }));
+})();
