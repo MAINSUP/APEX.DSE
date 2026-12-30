@@ -61,7 +61,7 @@
   <div class="nav-links">
     <a href="index.html">Home</a>
     <a href="support.html">Support</a>
-    <a href="https://apex-app.streamlit.app/">Open the app</a>
+    <a href="service/">Check your engine</a>
   </div>
 </nav>
 
@@ -72,49 +72,45 @@
 
 <div class="container">
   <div class="meta">
-    Last updated: July 9, 2026 &nbsp;|&nbsp; Effective date: July 9, 2026
+    Last updated: December 30, 2026 &nbsp;|&nbsp; Effective date: December 30, 2026
   </div>
 
-  <p>This Privacy Policy explains what data APEX Marine ("we", "our", "the Service") processes when you use the diagnostic tool at <a href="https://apex-app.streamlit.app/">apex-app.streamlit.app</a>, and how it's handled.</p>
+  <p>This Privacy Policy explains what data APEX Marine ("we", "the Service") processes in the web service at apex.dse.codes, in the APEX Marine mobile app and in the Apex PMI Converter. The Service is run by Data Science Enterprise (DSE).</p>
 
-  <h2>1. Information We Process</h2>
-  <p><strong>Pressure trace data:</strong> the crank angle and cylinder pressure values you upload as a CSV or Excel file, used to run the diagnostic engines.</p>
-  <p><strong>Indicator diagram images:</strong> photographs or scans you upload for automatic curve digitisation. Images are processed to extract the pressure curve and are not retained beyond that processing step within your session.</p>
-  <p><strong>Operational profile values:</strong> power, engine load, and nozzle configuration figures you enter, used to select the correct baseline and interpret results.</p>
-  <p><strong>Session and usage data:</strong> diagnostic results, timestamps, and queue status generated during your session, held to populate the sync queue and session statistics you see in the app.</p>
-
-  <h2>2. How We Use This Information</h2>
+  <h2>1. What We Process</h2>
   <ul>
-    <li>To run the CNN-LSTM and SVM diagnostic engines and return a leakage/injector-wear result</li>
-    <li>To digitise a submitted photograph into a usable pressure trace</li>
-    <li>To populate the local diagnostic queue and session statistics shown in the app</li>
-    <li>To carry out a sync you explicitly request</li>
+    <li><strong>Pressure data you upload:</strong> CSV or Excel logs, and from a PMI database only the engine type, dates, speed and pressure curves. The database is read in your own browser or by the Apex PMI Converter on your computer. It is not uploaded, and the name of the ship is not sent.</li>
+    <li><strong>Photographs of diagrams</strong> that you take or choose in the app.</li>
+    <li><strong>Account data (web service only):</strong> your email address, a protected form of your password, and sign-in times. If you sign in with Google, the name and email address that Google sends.</li>
+    <li><strong>A random device key (app only):</strong> made by the app and kept in the secure storage of your phone. It separates your history from others and says nothing about you. The app needs no account.</li>
+    <li><strong>Technical logs:</strong> IP address, time and requested page, as every web server records them.</li>
   </ul>
+
+  <h2>2. What We Use It For</h2>
+  <ul>
+    <li>To analyse your data and show you the result</li>
+    <li>To show you the history of your own results in the app</li>
+    <li>To sign you in, and to protect the Service against misuse</li>
+  </ul>
+  <p>We do not show advertising, do not track you across other apps or websites, and do not sell data. Your files are not used to train our models unless you agree to that separately.</p>
 
   <h2>3. Where Processing Happens</h2>
-  <div class="callout">
-    Diagnostic inference (both the CNN-LSTM and SVM engines) runs within the Service itself. Pressure trace data and uploaded images are not sent to a third-party AI provider for analysis.
-  </div>
-  <p>The Service is hosted on Streamlit Community Cloud. Streamlit, as the hosting provider, may process standard infrastructure-level data (such as request logs) as part of running the application. See Streamlit's own privacy documentation for details on their infrastructure handling.</p>
+  <p>The analysis runs on our own server. Pressure data and photographs are not sent to an AI provider. Accounts of the website are managed by Google Firebase Authentication. Google stores your email address, a protected form of your password and technical sign-in data such as the IP address for us, and may process them in the United States. The website loads its fonts from Google Fonts, so Google receives your IP address. The converter runs on your computer only and has no network function.</p>
 
-  <h2>4. Data Storage and Retention</h2>
+  <h2>4. Storage</h2>
   <table>
-    <tr><th>Data</th><th>Retention</th></tr>
-    <tr><td>Uploaded pressure logs / images</td><td>Held in-session only, for the duration needed to run the diagnosis</td></tr>
-    <tr><td>Diagnostic results &amp; sync queue</td><td>Held in your session until you sync or clear the queue, or the session ends</td></tr>
-    <tr><td>Operational profile inputs</td><td>Held in-session only</td></tr>
+    <tr><th>Data</th><th>Kept</th></tr>
+    <tr><td>Uploaded files and photographs</td><td>In memory during the analysis, then dropped</td></tr>
+    <tr><td>Results from the web service</td><td>Not stored; print or save them yourself</td></tr>
+    <tr><td>Results in the app history</td><td>On our server until you choose "Clear history"</td></tr>
+    <tr><td>Account data</td><td>Until the account is deleted</td></tr>
   </table>
-  <p>The Service does not currently require account creation, and does not maintain a persistent server-side database of your uploads by default. If a fleet or enterprise deployment adds account-based cloud sync, that configuration will be described separately to affected users.</p>
 
-  <h2>5. Data Security</h2>
-  <ul>
-    <li>Data in transit to the Service is encrypted (HTTPS)</li>
-    <li>No pressure trace data or images are shared with third-party AI services</li>
-    <li>Session data is isolated to your own browser session</li>
-  </ul>
+  <h2>5. Security</h2>
+  <p>Data in transit is encrypted (HTTPS). Every request of a signed-in user is checked. Another device or user cannot open your history.</p>
 
   <h2>6. Your Rights</h2>
-  <p>Since the Service does not retain your uploads beyond your session by default, there is generally no stored personal data to access, correct, or delete after your session ends. If you have questions about a specific submission or a fleet/enterprise deployment, contact us using the details below.</p>
+  <p>You can delete your app history yourself in the app. To get a copy of your data, to correct it or to delete your account, write to <a href="mailto:support@dse.codes">support@dse.codes</a> from the address of the account. If you remove the app without clearing the history, we can no longer tell which readings were yours, because we know only the random key.</p>
 
   <h2>7. Children's Privacy</h2>
   <p>APEX Marine is intended for use by marine engineering professionals and is not directed at children under 13. We do not knowingly collect data from children.</p>
@@ -126,7 +122,7 @@
   <p>We may update this Privacy Policy from time to time. Material changes will be reflected by an updated "Last updated" date above.</p>
 
   <h2>10. Contact</h2>
-  <p>Questions about this Privacy Policy can be sent to: <a href="mailto:support@apex-marine.app">support@apex-marine.app</a> <span class="placeholder">[replace with your real contact address]</span></p>
+  <p>Questions about this Privacy Policy can be sent to: <a href="mailto:support@dse.codes">support@dse.codes</a></p>
 </div>
 
 <div class="footer">

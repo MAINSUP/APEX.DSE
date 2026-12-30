@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check your engine | APEX Marine</title>
+<meta name="description" content="Upload cylinder pressure data of a two-stroke or four-stroke engine and see which cylinder has changed.">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="../"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#16323C"/><path d="M4 20 L9 20 L11 13 L14 24 L17 9 L20 20 L28 20" stroke="#6FD0E2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>APEX Marine</a>
+  <div id="who" hidden><span id="email"></span><button id="signout" class="quiet">Sign out</button></div>
+</header>
+<main>
+  <noscript><p class="note bad">This page needs JavaScript.</p></noscript>
+
+  <section id="door" hidden>
+    <h1>Check your engine</h1>
+    <p class="lead">Upload cylinder pressure data and see which cylinder has changed. Sign in to start.</p>
+    <form id="form" class="card narrow">
+      <h2 id="form-title">Sign in</h2>
+      <label id="email-row">Email<input id="in-email" type="email" autocomplete="email" required></label>
+      <label id="pass-row">Password<input id="in-pass" type="password" autocomplete="current-password" minlength="8" required></label>
+      <p id="door-note" class="note" role="status" hidden></p>
+      <button id="go" class="main">Sign in</button>
+      <button id="google" type="button" class="second" hidden>Continue with Google</button>
+      <p class="links"><button type="button" class="link" data-mode="up">Create an account</button><button type="button" class="link" data-mode="in">I have an account</button><button type="button" class="link" data-mode="forgot">Forgot password</button></p>
+      <p class="small">By creating an account you accept the <a href="../terms.html">terms</a> and the <a href="../privacy.html">privacy policy</a>.</p>
+    </form>
+  </section>
+
+  <section id="desk" hidden>
+    <h1>What shall we check?</h1>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-two" aria-selected="true" aria-controls="two">Two-stroke, MAN PMI</button>
+      <button role="tab" id="tab-four" aria-selected="false" aria-controls="four">Four-stroke</button>
+    </div>
+
+    <div id="two" role="tabpanel" aria-labelledby="tab-two">
+      <p class="intro">Choose the <span class="file">pmi.dat</span> of your MAN PMI system. It is read here in your browser and stays on your computer. Only the engine type, dates, speed and pressure curves go to our server. They are analysed and then dropped.</p>
+      <label class="drop" id="drop-two"><input type="file" id="file-two" multiple><span>Choose pmi.dat or drop it here</span></label>
+      <p class="small">If there is a file <span class="file">pmi.dat-wal</span> beside it, choose both together: it holds the newest measurements.</p>
+      <details><summary>The PMI computer has no internet</summary><p>Copy <span class="file">pmi.dat</span> (and <span class="file">pmi.dat-wal</span>, if there is one) to a USB stick and open it here on another computer. Follow the USB rules of your ship.</p></details>
+      <details><summary>The database is too large, or you prefer a program</summary><p>The Windows program does the same without a browser and makes a small <span class="file">.npz</span> file. Choose that file here. The program is not signed yet, so Windows warns at the first start: choose "More info", then "Run anyway".</p>
+        <a class="second" href="../downloads/apex-pmi-converter.exe" download>Download for Windows 10/11 (4.4 MB)</a></details>
+    </div>
+
+    <div id="four" role="tabpanel" aria-labelledby="tab-four" hidden>
+      <p>One cylinder, one full cycle (0 to 720 °CA, firing at 360). CSV or Excel with a column for crank angle and one for pressure in bar, kPa or MPa.</p>
+      <p class="note">The four-stroke model has learned from one simulated MaK engine at 50 to 100 % load. For other engines it will often answer "I don't know".</p>
+      <label class="drop" id="drop-four"><input type="file" id="file-four" accept=".csv,.txt,.xls,.xlsx"><span>Choose a CSV or Excel file or drop it here</span></label>
+      <div id="columns" class="card" hidden><label>Crank angle<select id="col-phi"></select></label><label>Pressure<select id="col-p"></select></label><button id="run-four" class="main">Check this cylinder</button></div>
+    </div>
+
+    <p id="busy" class="note" role="status" hidden></p>
+    <p id="error" class="note bad" role="alert" hidden></p>
+    <div id="result" tabindex="-1" hidden></div>
+  </section>
+</main>
+<footer><p>APEX Marine is an aid for engineers. It does not replace the engine alarms, the maker's limits or an inspection.</p><p><a href="../privacy.html">Privacy</a> <a href="../terms.html">Terms</a> <a href="../support.html">Support</a></p></footer>
+<script src="config.js"></script>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -58,7 +58,7 @@
   <div class="nav-links">
     <a href="index.html">Home</a>
     <a href="support.html">Support</a>
-    <a href="https://apex-app.streamlit.app/">Open the app</a>
+    <a href="service/">Check your engine</a>
   </div>
 </nav>
 
@@ -69,39 +69,34 @@
 
 <div class="container">
   <div class="meta">
-    Last updated: July 9, 2026 &nbsp;|&nbsp; Effective date: July 9, 2026
+    Last updated: December 30, 2026 &nbsp;|&nbsp; Effective date: December 30, 2026
   </div>
 
-  <p>These Terms of Service ("Terms") govern your use of APEX Marine (the "Service"), an AI-assisted diesel engine fault diagnostic tool accessible at <a href="https://apex-app.streamlit.app/">apex-app.streamlit.app</a>. By accessing or using the Service, you agree to be bound by these Terms.</p>
+  <p>These Terms of Service ("Terms") govern your use of APEX Marine (the "Service"), an AI-assisted diesel engine fault diagnostic tool accessible at <a href="service/">apex.dse.codes</a> and as a mobile app. By accessing or using the Service, you agree to be bound by these Terms.</p>
 
   <h2>1. Acceptance of Terms</h2>
   <p>By accessing or using APEX Marine, you confirm that you are at least 18 years old, are using the Service in a professional or technical capacity, and agree to be bound by these Terms. If you do not agree, do not use the Service.</p>
 
   <h2>2. Description of Service</h2>
-  <p>APEX Marine analyses diesel engine cylinder pressure traces — supplied as CSV or Excel logs, or digitised from a photograph of a printed indicator diagram — and produces an assisted diagnosis of cylinder gas leakage severity and injector nozzle wear. The Service operates in two diagnostic modes:</p>
-  <ul>
-    <li><strong>CNN-LSTM (baseline mode):</strong> compares the submitted trace against a stored reference curve matched by power and load.</li>
-    <li><strong>SVM (baseline-free mode):</strong> classifies the trace from invariant statistical features with no reference curve required.</li>
-  </ul>
-  <p>Where trained model files are unavailable, the Service may fall back to a heuristic demonstration mode, which is clearly labelled as such in the results.</p>
+  <p>APEX Marine analyses cylinder pressure data. For two-stroke engines it compares all cylinders of one engine, from its PMI database. For four-stroke engines it compares one trace, from a CSV or Excel log or a photograph of a diagram, with simulated engine states. The Service is a trial: it has been tested on few engines, as described on the home page.</p>
 
   <h2>3. Not a Substitute for Professional Inspection</h2>
   <div class="callout">
     APEX Marine provides a statistical, model-based diagnostic estimate. It is a decision-support aid, not a certified measurement instrument, and its output must not be the sole basis for a maintenance, safety, or classification decision. Always confirm a diagnosis through direct mechanical inspection, manufacturer procedures, and the judgment of a qualified engineer before acting on it.
   </div>
-  <p>Confidence scores and decision margins are provided so that borderline or low-confidence results can be identified and treated with appropriate caution.</p>
+  <p>"No change found" does not mean that an engine is free of faults.</p>
 
   <h2>4. Data You Submit</h2>
   <p>To generate a diagnosis, you may submit:</p>
   <ul>
     <li>Pressure trace data (crank angle and cylinder pressure columns) via CSV or Excel upload</li>
     <li>Photographs or scans of printed indicator diagrams</li>
-    <li>Operational profile values you enter (power, engine load, nozzle configuration)</li>
+    <li>Data taken from your PMI database in your browser or by the Apex PMI Converter (engine type, dates, speed and pressure curves)</li>
   </ul>
-  <p>You are responsible for ensuring you have the right to submit any file or image you upload, and for the accuracy of the operational values you enter — incorrect inputs can produce an incorrect diagnosis.</p>
+  <p>You are responsible for ensuring you have the right to submit any file or image you upload, including the permission of the owner or manager of the engine. Incorrect inputs can produce an incorrect diagnosis.</p>
 
-  <h2>5. Session Data and Sync Queue</h2>
-  <p>Diagnoses run during your session are held in a local queue so they can be reviewed and, when you choose, synced. Nothing is uploaded, transmitted, or shared until you explicitly trigger a sync action within the Service.</p>
+  <h2>5. Accounts and Stored Data</h2>
+  <p>The web service needs an account. Keep your password to yourself. You can ask us at any time to delete the account. What is stored, and for how long, is described in the <a href="privacy.html">Privacy Policy</a>.</p>
 
   <h2>6. Acceptable Use</h2>
   <p>You agree not to:</p>
@@ -113,7 +108,7 @@
   </ul>
 
   <h2>7. Intellectual Property</h2>
-  <p>The Service, its interface, and its diagnostic models are owned by <span class="placeholder">[operator / developer name]</span>. You may not copy, modify, or redistribute the Service or its models without permission. Pressure trace data and images you submit remain yours; diagnostic output generated for you is provided for your own operational use.</p>
+  <p>The Service, its interface, and its diagnostic models are owned by Data Science Enterprise (DSE). You may not copy, modify, or redistribute the Service or its models without permission. Pressure trace data and images you submit remain yours; diagnostic output generated for you is provided for your own operational use.</p>
 
   <h2>8. Third-Party Components</h2>
   <p>The Service is built using open-source libraries for numerical processing, machine learning, and image analysis. No pressure trace data or images are sent to a third-party AI provider for processing — diagnostic inference runs within the Service itself.</p>
@@ -122,16 +117,16 @@
   <p>The Service is provided "as is" and "as available," without warranty of any kind, express or implied, including accuracy, fitness for a particular purpose, or non-infringement. Diagnostic output reflects the statistical behaviour of the underlying models and may be incorrect, incomplete, or unavailable at times.</p>
 
   <h2>10. Limitation of Liability</h2>
-  <p>To the maximum extent permitted by law, <span class="placeholder">[operator / developer name]</span> shall not be liable for any indirect, incidental, or consequential damages — including equipment damage, downtime, or personal injury — arising from reliance on a diagnosis produced by the Service. Maintenance and safety decisions remain the responsibility of the qualified engineer acting on them.</p>
+  <p>To the maximum extent permitted by law, Data Science Enterprise (DSE) shall not be liable for any indirect, incidental, or consequential damages — including equipment damage, downtime, or personal injury — arising from reliance on a diagnosis produced by the Service. Maintenance and safety decisions remain the responsibility of the qualified engineer acting on them.</p>
 
   <h2>11. Changes to the Service and Terms</h2>
   <p>We may update these Terms, or modify or discontinue features of the Service, at any time. Continued use after changes take effect constitutes acceptance of the revised Terms.</p>
 
   <h2>12. Governing Law</h2>
-  <p>These Terms are governed by the laws of <span class="placeholder">[governing jurisdiction]</span>. Any disputes shall be resolved in the courts of that jurisdiction.</p>
+  <p>These Terms are governed by the laws of Ukraine. Any disputes shall be resolved in the courts of Ukraine. If you are a consumer, this does not take away rights that the law of your own country gives you.</p>
 
   <h2>13. Contact</h2>
-  <p>Questions about these Terms can be sent to: <a href="mailto:support@apex-marine.app">support@apex-marine.app</a> <span class="placeholder">[replace with your real contact address]</span></p>
+  <p>Questions about these Terms can be sent to: <a href="mailto:support@dse.codes">support@dse.codes</a></p>
 </div>
 
 <div class="footer">

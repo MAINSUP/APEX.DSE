@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>APEX Marine – AI Diesel Engine Fault Diagnostics | Cylinder Leakage &amp; Injector Wear</title>
-<meta name="description" content="APEX Marine reads a single indicator diagram — CSV, spreadsheet, or photograph — and diagnoses cylinder gas leakage and injector wear with a dual-mode CNN-LSTM and SVM engine. Works offline, syncs to shore.">
+<title>APEX Marine | Cylinder pressure diagnostics for diesel engines</title>
+<meta name="description" content="APEX Marine reads cylinder pressure data and shows which cylinder has changed. Two-stroke engines from a MAN PMI database, four-stroke engines from a pressure log or a photo.">
 <link rel="icon" href="https://apex.dse.codes/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -213,10 +213,10 @@
   </div>
   <div class="nav-links">
     <a href="#workflow">How it works</a>
-    <a href="#features">Diagnostics</a>
-    <a href="#modes">Modes</a>
+    <a href="#features">What it finds</a>
+    <a href="#engines">Engines</a>
     <a href="#faq">FAQ</a>
-    <a href="https://apex-app.streamlit.app/" class="nav-cta">Open the app</a>
+    <a href="service/" class="nav-cta">Check your engine</a>
   </div>
 </nav>
 
@@ -224,25 +224,24 @@
   <div>
     <div class="eyebrow">For chief &amp; second engineers</div>
     <h1>Read the trace.<br>Know what's <em>failing inside.</em></h1>
-    <p class="lede">APEX Marine turns a single indicator diagram — a CSV log, a spreadsheet, or a photograph off the gauge — into a cylinder-by-cylinder diagnosis: gas leakage percentage, injector wear, and a confidence score behind every call.</p>
+    <p class="lede">APEX Marine compares the pressure curves of your engine and shows which cylinder has changed, by how much, and what kind of change it is. When it does not know, it says so.</p>
     <div class="hero-btns">
-      <a href="https://apex-app.streamlit.app/" class="btn-primary">→ Run a diagnosis</a>
+      <a href="service/" class="btn-primary">Check your engine</a>
       <a href="#workflow" class="btn-secondary">See how it works</a>
     </div>
     <div class="hero-trust">
-      <div><strong>Dual-mode</strong> CNN-LSTM + SVM</div>
-      <div><strong>Offline-first</strong>, syncs when ready</div>
-      <div><strong>CSV, Excel,</strong> or photograph</div>
+      <div><strong>Two-stroke:</strong> MAN PMI database</div>
+      <div><strong>Four-stroke:</strong> CSV, Excel or photo</div>
     </div>
   </div>
 
   <div class="scope-card">
     <div class="scope-top">
       <div>
-        <div class="label">Cylinder 3 · Diagnostic window 360–722°CA</div>
+        <div class="label">Example · cylinder 3, four-stroke</div>
         <div class="title">Pressure Trace Readout</div>
       </div>
-      <span class="mode-badge">SVM · BASELINE-FREE</span>
+      <span class="mode-badge">EXAMPLE</span>
     </div>
     <svg class="scope-plot" viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
       <line x1="0" y1="55" x2="600" y2="55" stroke="#1E3A5F" stroke-width="1"/>
@@ -257,135 +256,53 @@
       <text x="290" y="214" font-family="IBM Plex Mono" font-size="10" fill="#8BACC4">360°</text>
       <text x="574" y="214" font-family="IBM Plex Mono" font-size="10" fill="#8BACC4">720°</text>
     </svg>
-    <div class="readout-row"><span class="name">Cylinder leakage</span><span class="val warn">8% · Borderline</span></div>
+    <div class="readout-row"><span class="name">Gas leak area</span><span class="val warn">about 8 mm²</span></div>
     <div class="readout-row"><span class="name">Injector state</span><span class="val ok">Nominal · 0.70mm</span></div>
-    <div class="readout-row"><span class="name">Decision margin</span><span class="val">0.21</span></div>
-    <div class="readout-row"><span class="name">Confidence</span><span class="val">76.4%</span></div>
+        <div class="readout-row"><span class="name">Answer</span><span class="val">One state fits</span></div>
     <div class="scope-foot">
-      <span>Queued locally · awaiting shore sync</span>
-      <span>#0042</span>
+      <span>Example picture, not a real engine</span>
+      
     </div>
   </div>
 </div>
 
 <div class="section" id="workflow">
-  <div class="eyebrow">How it works</div>
-  <h2>From a photo of the gauge<br>to a cylinder diagnosis</h2>
-  <p class="lede">Four steps, no teardown required to find out what's wrong.</p>
-
+  <div class="eyebrow">How it works, two-stroke</div>
+  <h2>From the PMI database to an answer</h2>
+  <p class="lede">You need the pmi.dat file of a MAN PMI system and a computer with a current browser.</p>
   <div class="flow">
-    <div class="flow-step">
-      <div class="tag">INPUT</div>
-      <h4>Capture</h4>
-      <p>Upload a CSV or spreadsheet pressure log, or photograph a printed indicator diagram straight off the instrument.</p>
-    </div>
-    <div class="flow-step">
-      <div class="tag">φ · dp/dφ</div>
-      <h4>Extract</h4>
-      <p>The trace is digitised if needed, then reduced to invariant features across the 360–722°CA diagnostic window.</p>
-    </div>
-    <div class="flow-step">
-      <div class="tag">LSTM / SVM</div>
-      <h4>Diagnose</h4>
-      <p>CNN-LSTM compares against a matched baseline; SVM classifies from features alone. APEX picks the best available.</p>
-    </div>
-    <div class="flow-step">
-      <div class="tag">SYNC</div>
-      <h4>Queue &amp; sync</h4>
-      <p>Every reading is queued the moment it's diagnosed and uploaded to shore whenever a connection is available.</p>
-    </div>
+    <div class="flow-step"><div class="tag">1</div><h4>Sign in</h4><p>With your email address.</p></div>
+    <div class="flow-step"><div class="tag">2</div><h4>Choose pmi.dat</h4><p>It is read in your browser and stays on your computer. Only the curves, dates, speed and engine type are sent, analysed and then dropped.</p></div>
+    <div class="flow-step"><div class="tag">3</div><h4>Compare</h4><p>Every cylinder is compared with the others and with the engine's own earlier sessions.</p></div>
+    <div class="flow-step"><div class="tag">4</div><h4>Read</h4><p>One line per cylinder, the curves, and a page you can print or save as PDF.</p></div>
   </div>
 </div>
 
 <div class="section" id="features">
-  <div class="eyebrow">On every reading</div>
-  <h2>What APEX actually measures</h2>
-  <p class="lede">Not a pass/fail light — a graded diagnosis with the numbers behind it, built around real cylinder pressure physics.</p>
-
+  <div class="eyebrow">On every check</div>
+  <h2>What APEX looks for</h2>
+  <p class="lede">It names what changed in the curve. Finding the broken part stays your job.</p>
   <div class="features">
-    <div class="feature">
-      <div class="tag">LSTM · SVM</div>
-      <h3>Two independent engines</h3>
-      <p>CNN-LSTM reads the delta against a matched baseline operating point; SVM classifies from invariant features with no baseline at all. Each cross-checks the other.</p>
-    </div>
-    <div class="feature">
-      <div class="tag">0 / 8 / 16%</div>
-      <h3>Graded leakage classes</h3>
-      <p>Cylinder gas leakage is reported as healthy, moderate, or severe — with a decision margin attached, so a borderline call is never disguised as a confident one.</p>
-    </div>
-    <div class="feature">
-      <div class="tag">0.70 → 0.77mm</div>
-      <h3>Injector wear detection</h3>
-      <p>Spray-geometry erosion shows up as asymmetry in the pressure derivative long before it shows up on deck. APEX flags nozzle wear from the trace shape alone.</p>
-    </div>
-    <div class="feature">
-      <div class="tag">IMG → CURVE</div>
-      <h3>Photograph digitisation</h3>
-      <p>No logger output on hand? Photograph the printed diagram, set the axis limits, and APEX rebuilds the p–φ curve automatically for diagnosis.</p>
-    </div>
-    <div class="feature">
-      <div class="tag">QUEUE</div>
-      <h3>Offline diagnostic queue</h3>
-      <p>Diagnosis never waits on a signal. Every reading is analysed and held locally, ready to upload the moment shore connectivity returns.</p>
-    </div>
-    <div class="feature">
-      <div class="tag">SESSION</div>
-      <h3>Fleet-ready session stats</h3>
-      <p>Running totals of faults versus healthy readings, synced in one tap, so a chief engineer can hand over a shift with the full picture.</p>
-    </div>
+    <div class="feature"><div class="tag">Two-stroke</div><h3>A cylinder that does not burn</h3><p>At any speed. APEX compares the peak of each cylinder with its compression and with the others.</p></div>
+    <div class="feature"><div class="tag">Two-stroke</div><h3>Gas loss</h3><p>In bar lost at top dead centre. Rings, liner or exhaust valve are the usual suspects.</p></div>
+    <div class="feature"><div class="tag">Two-stroke</div><h3>Fuel and timing</h3><p>A cylinder that burns more, less, earlier or later than it usually does.</p></div>
+    <div class="feature"><div class="tag">Two-stroke</div><h3>Sensor errors</h3><p>A shifted zero point or crank angle looks like a fault. APEX tells them apart where it can.</p></div>
+    <div class="feature"><div class="tag">Four-stroke</div><h3>Leak and injector wear</h3><p>Gas leak areas of about 8 and 16 mm², and a worn injector nozzle.</p></div>
+    <div class="feature"><div class="tag">Every engine</div><h3>I don't know</h3><p>If a curve fits nothing that is known, you get this answer instead of a guess.</p></div>
   </div>
 </div>
 
-<div class="section">
-  <div class="why">
-    <blockquote class="why-quote">
-      A pressure trace tells you everything about a cylinder, if you know how to read the shape of the curve. APEX reads it the same way an experienced engineer would — it just doesn't need thirty years to learn how.
-      <footer>— on the diagnostic philosophy behind APEX Marine</footer>
-    </blockquote>
-    <div class="why-list">
-      <div class="why-item"><div class="dot"></div><div><h5>Physics-grounded features</h5><p>Skewness, EVO pressure, asymmetry — invariant features derived from the trace itself, not a black box.</p></div></div>
-      <div class="why-item"><div class="dot"></div><div><h5>Works with or without a baseline</h5><p>No matched baseline on file? The SVM engine still classifies from the trace alone.</p></div></div>
-      <div class="why-item"><div class="dot"></div><div><h5>Built for the engine room</h5><p>Offline-capable by default — a weak shore signal never blocks a diagnosis.</p></div></div>
-      <div class="why-item"><div class="dot"></div><div><h5>Every call shows its margin</h5><p>Confidence and decision margin are surfaced on every reading, not hidden behind a verdict.</p></div></div>
-    </div>
-  </div>
-</div>
-
-<div class="section" id="modes">
-  <div class="eyebrow">Diagnosis modes</div>
-  <h2>Auto-selects the best available engine</h2>
-  <p class="lede">APEX defaults to the highest-accuracy mode it has the data for, and tells you when it falls back.</p>
+<div class="section" id="engines">
+  <div class="eyebrow amber">How far it has been tested</div>
+  <h2>Trial service</h2>
+  <p class="lede">We would rather tell you the limits than let you find them.</p>
   <div class="modes">
-    <div class="mode">
-      <span class="mode-tag c">DEMO</span>
-      <h3>Demo</h3>
-      <div class="sub">No trained model files loaded</div>
-      <ul>
-        <li>Heuristic ratio-based screening</li>
-        <li>Useful for a first look</li>
-        <li>Clearly labelled, never silent</li>
-      </ul>
-    </div>
-    <div class="mode featured">
-      <span class="mode-tag a">BASELINE-FREE</span>
-      <h3>SVM</h3>
-      <div class="sub">The default when no baseline is on file</div>
-      <ul>
-        <li>Classifies from invariant features alone</li>
-        <li>No matched operating point required</li>
-        <li>Full leakage &amp; injector probabilities</li>
-      </ul>
-    </div>
-    <div class="mode">
-      <span class="mode-tag b">HIGH ACCURACY</span>
-      <h3>CNN-LSTM</h3>
-      <div class="sub">When a matched baseline exists</div>
-      <ul>
-        <li>Compares against a stored reference curve</li>
-        <li>Matched by power and load setpoint</li>
-        <li>Falls back to SVM outside baseline range</li>
-      </ul>
-    </div>
+    <div class="mode featured"><span class="mode-tag a">TWO-STROKE</span><h3>MAN with PMI</h3><div class="sub">Tested on one real six-cylinder engine</div><ul>
+      <li>94 quiet sessions: 1 wrong alarm in 564 cylinder checks</li><li>Gas loss of 6 bar, added by calculation: named in 99 %</li><li>Needs earlier sessions in the same database to be this good</li></ul></div>
+    <div class="mode"><span class="mode-tag b">FOUR-STROKE</span><h3>One cylinder at a time</h3><div class="sub">Learned from one simulated MaK engine</div><ul>
+      <li>50 to 100 % load</li><li>Not yet checked on a real engine</li><li>Other engines will often get "I don't know"</li></ul></div>
+    <div class="mode"><span class="mode-tag c">NOT SEEN</span><h3>What it cannot find</h3><div class="sub">Pressure does not show everything</div><ul>
+      <li>Liner scuffing and other wear that does not change the pressure</li><li>Slow wear that is older than your records</li><li>Faults hidden by balancing the cylinders</li></ul></div>
   </div>
 </div>
 
@@ -393,38 +310,21 @@
   <div class="eyebrow">FAQ</div>
   <h2>Good to know</h2>
   <div class="faq">
-    <div class="faq-item">
-      <h4>Do I need a baseline reading to get a diagnosis?</h4>
-      <p>No. The SVM engine classifies cylinder leakage and injector wear from the trace's own invariant features, with no baseline required. CNN-LSTM is used automatically when a matched baseline is available, for a higher-accuracy comparison.</p>
-    </div>
-    <div class="faq-item">
-      <h4>What if I only have a printed indicator diagram, not a data file?</h4>
-      <p>Photograph it. APEX digitises the printed curve from the image once you set the axis limits, then runs the same diagnostic pipeline as a logged CSV.</p>
-    </div>
-    <div class="faq-item">
-      <h4>What happens without a connection to shore?</h4>
-      <p>Nothing waits. Every reading is diagnosed and queued locally the moment you run it, then synced in one tap whenever a connection is available.</p>
-    </div>
-  </div>
-</div>
-
-<div class="about">
-  <div class="about-inner">
-    <div class="eyebrow">Why APEX</div>
-    <h2>Built around the trace, not around a checklist</h2>
-    <p>APEX Marine reads a diesel engine's cylinder pressure trace the way an experienced engineer does — by the shape of the curve across the 360°–722°CA window — and turns that into a graded, confidence-scored diagnosis for cylinder gas leakage and injector wear.</p>
-    <p>Two independent diagnostic engines, CNN-LSTM and SVM, cross-check every reading. Input comes from a logged CSV, a spreadsheet, or a single photograph of a printed indicator diagram — whatever is actually on hand in the engine room.</p>
+    <div class="faq-item"><h4>Is my data kept?</h4><p>Uploaded files are analysed in memory and not stored. Your PMI database is read in your own browser and stays on your computer; only the engine type, dates, speed and pressure curves are sent.</p></div>
+    <div class="faq-item"><h4>Does the file contain the name of the ship?</h4><p>No. It holds the engine type, date, speed and pressure curves.</p></div>
+    <div class="faq-item"><h4>May I upload data of my ship?</h4><p>Ask your company first. The measurements usually belong to the owner or manager.</p></div>
+    <div class="faq-item"><h4>Can I decide on maintenance with it?</h4><p>No. Use it to choose where to look. Follow the maker's limits, the engine alarms and your own inspection.</p></div>
   </div>
 </div>
 
 <footer class="site">
   <div class="flinks">
-    <a href="https://apex-app.streamlit.app/">Open the app</a>
+    <a href="service/">Check your engine</a>
     <a href="privacy.html">Privacy Policy</a>
     <a href="terms.html">Terms of Service</a>
     <a href="support.html">Support</a>
   </div>
-  <p>© 2026 APEX Marine — AI Diesel Engine Fault Diagnostic System</p>
+  <p>© 2026 APEX Marine — Cylinder pressure diagnostics</p>
 </footer>
 
 </body>
