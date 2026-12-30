@@ -3,9 +3,9 @@
 window.APEX = {
   api: 'https://apex-api.dse.codes',
   firebase: {
-    apiKey: '',
-    authDomain: '',       // your-project.firebaseapp.com
-    projectId: '',
+    apiKey: 'AIzaSyB5MzJAGc-lghdJuqqnZR87PawlpLLaHxU',
+    authDomain: 'apex-marine-c61d9.firebaseapp.com',
+    projectId: 'apex-marine-c61d9',
   },
   google: false,          // true once the Google provider is switched on in Firebase
 };
