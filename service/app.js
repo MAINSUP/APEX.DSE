@@ -3,75 +3,81 @@
   const C = window.APEX, $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const put = (node, text) => { node.hidden = !text; node.textContent = text || ''; };
-  const ready = C.supabaseUrl && C.supabaseAnonKey && window.supabase;
-  const sb = ready ? window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey) : null;
+  const F = C.firebase || {}, ready = F.apiKey && F.projectId && window.firebase;
+  const auth = ready ? window.firebase.initializeApp({ apiKey: F.apiKey, authDomain: F.authDomain, projectId: F.projectId }).auth() : null;
+  if (auth && F.emulator) auth.useEmulator(F.emulator);          // only for tests on your own computer
   const here = location.origin + location.pathname;
 
   /* ---------- sign in ---------- */
   let mode = 'in';
   const MODES = {
     in: ['Sign in', 'Sign in'], up: ['Create an account', 'Create account'],
-    forgot: ['Reset your password', 'Send the link'], fresh: ['Choose a new password', 'Save password'],
+    forgot: ['Reset your password', 'Send the link'],
   };
   function setMode(m) {
     mode = m;
     $('form-title').textContent = MODES[m][0]; $('go').textContent = MODES[m][1];
-    $('email-row').hidden = m === 'fresh'; $('in-email').required = m !== 'fresh';
     $('pass-row').hidden = m === 'forgot'; $('in-pass').required = m !== 'forgot';
     $('in-pass').autocomplete = m === 'in' ? 'current-password' : 'new-password';
-    document.querySelectorAll('[data-mode]').forEach((b) => { b.hidden = b.dataset.mode === m || (m === 'fresh') || (b.dataset.mode === 'forgot' && m === 'up'); });
-    $('google').hidden = !C.google || m === 'forgot' || m === 'fresh';
+    document.querySelectorAll('[data-mode]').forEach((b) => { b.hidden = b.dataset.mode === m || (b.dataset.mode === 'forgot' && m === 'up'); });
+    $('google').hidden = !C.google || m === 'forgot';
     put($('door-note'), '');
   }
-  function show(session) {
-    const inside = !!session && mode !== 'fresh';
+  function show(user) {
+    const inside = !!user && user.emailVerified;
     $('door').hidden = inside; $('desk').hidden = !inside; $('who').hidden = !inside;
-    $('email').textContent = inside ? session.user.email || '' : '';
+    $('email').textContent = inside ? user.email || '' : '';
     if (!inside) { $('result').replaceChildren(); $('result').hidden = true; keep = null; made = null; }
   }
   const say = (text, bad) => { put($('door-note'), text); $('door-note').classList.toggle('bad', !!bad); };
 
+  const WHY = {
+    'auth/email-already-in-use': 'This address already has an account. Sign in, or use "Forgot password".',
+    'auth/weak-password': 'Please choose a longer password.', 'auth/password-does-not-meet-requirements': 'Please choose a stronger password.',
+    'auth/invalid-email': 'This email address is not complete.', 'auth/too-many-requests': 'Too many attempts. Please wait a few minutes.',
+    'auth/network-request-failed': 'The sign-in service cannot be reached. Check your connection.', 'auth/user-disabled': 'This account is closed. Write to support@dse.codes.',
+    'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '', 'auth/popup-blocked': 'Your browser blocked the Google window. Allow it and try again.',
+  };
+  ['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found'].forEach((k) => { WHY[k] = 'Email or password is not right.'; });
+  const why = (e) => say(e.code in WHY ? WHY[e.code] : 'That did not work. Please try again.', true);
+
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   $('form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    if (!sb) return;
+    if (!auth) return;
     const email = $('in-email').value.trim(), password = $('in-pass').value;
     $('go').disabled = true; put($('door-note'), '');
     try {
       if (mode === 'in') {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        const { user } = await auth.signInWithEmailAndPassword(email, password);
+        if (!user.emailVerified) {
+          let sent = true; try { await user.sendEmailVerification({ url: here }); } catch { sent = false; }
+          await auth.signOut();
+          say(sent ? 'Please confirm your address first: open the link in the email we have just sent you, then sign in.' : 'Please confirm your address first: open the link in the email we sent you, then sign in.', true);
+        }
       } else if (mode === 'up') {
-        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: here } });
-        if (error) throw error;
-        if (!data.session) say('Almost done: open the link in the email we sent you. If you already have an account, sign in instead.');
-      } else if (mode === 'forgot') {
-        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: here });
-        if (error) throw error;
-        say('If this address has an account, a link is on its way.');
+        const { user } = await auth.createUserWithEmailAndPassword(email, password);
+        try { await user.sendEmailVerification({ url: here }); } finally { await auth.signOut(); }
+        setMode('in'); say('Almost done: open the link in the email we sent you (look in the spam folder too), then sign in here.');
       } else {
-        const { error } = await sb.auth.updateUser({ password });
-        if (error) throw error;
-        mode = 'in'; show((await sb.auth.getSession()).data.session); setMode('in');
+        try { await auth.sendPasswordResetEmail(email, { url: here }); } catch (e) { if (e.code !== 'auth/user-not-found') throw e; }
+        say('If this address has an account, a link is on its way. Look in the spam folder too.');
       }
       $('in-pass').value = '';
-    } catch (e) { say(e.message || 'That did not work. Please try again.', true); }
+    } catch (e) { why(e); }
     $('go').disabled = false;
   });
-  $('google').addEventListener('click', () => sb && sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here } }));
-  $('signout').addEventListener('click', () => sb.auth.signOut({ scope: 'local' }));
+  $('google').addEventListener('click', async () => { try { await auth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider()); } catch (e) { why(e); } });
+  $('signout').addEventListener('click', () => auth.signOut());
   setMode('in');
-  if (sb) {
-    sb.auth.onAuthStateChange((event, session) => { if (event === 'PASSWORD_RECOVERY') setMode('fresh'); show(session); });
-    const q = new URLSearchParams(location.hash.slice(1) || location.search);
-    if (q.get('error_description')) say(q.get('error_description'), true);
-  } else { show(null); say('Sign-in is not set up yet. Please come back later.', true); $('go').disabled = true; }
+  if (auth) { auth.useDeviceLanguage(); auth.onAuthStateChanged(show); }
+  else { show(null); say('Sign-in is not set up yet. Please come back later.', true); $('go').disabled = true; }
 
   /* ---------- talking to the server ---------- */
   async function call(path, body) {
-    const s = (await sb.auth.getSession()).data.session;
-    if (!s) { show(null); throw new Error('Please sign in again.'); }
-    const init = { method: 'POST', headers: { Authorization: 'Bearer ' + s.access_token }, signal: AbortSignal.timeout(180000) };
+    const token = auth.currentUser ? await auth.currentUser.getIdToken().catch(() => null) : null;      // renewed by Firebase when it is old
+    if (!token) throw new Error(navigator.onLine ? 'Please sign in again.' : 'The server cannot be reached. Check your connection.');
+    const init = { method: 'POST', headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(180000) };
     if (body instanceof FormData) init.body = body;
     else { init.body = JSON.stringify(body); init.headers['Content-Type'] = 'application/json'; }
     let r;

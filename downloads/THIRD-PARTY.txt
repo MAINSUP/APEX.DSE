@@ -10,3 +10,5 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 
 The website also uses sql.js 1.17.0 (MIT, Copyright (c) 2017 sql.js authors), SQLite (public domain) and fflate (MIT, Copyright (c) 2026 Arjun Barrett). Their code is in service/lib.
+
+Sign-in uses the Firebase JavaScript SDK 13.5.1 (Apache License 2.0, Copyright Google LLC, https://www.apache.org/licenses/LICENSE-2.0). It is in service/lib, unchanged except for the removed source map line.
